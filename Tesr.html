@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HUSTLE SHIFT — Quản Lý Ca Làm & Thu Nhập</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #09090b;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(250, 204, 21, 0.12), transparent),
+        radial-gradient(ellipse 50% 35% at 95% 15%, rgba(239, 68, 68, 0.08), transparent);
+      color: #f4f4f5;
+    }
+    .pro-card {
+      background: linear-gradient(180deg, rgba(24, 24, 29, 0.96) 0%, rgba(16, 16, 20, 0.98) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.75);
+    }
+    .pro-card-gold {
+      background: linear-gradient(145deg, rgba(36, 31, 14, 0.95) 0%, rgba(18, 18, 22, 0.98) 100%);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      box-shadow: 0 12px 32px -12px rgba(250, 204, 21, 0.18);
+    }
+    .btn-pro {
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease;
+    }
+    .btn-pro:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+    .btn-pro:active {
+      transform: translateY(0px) scale(0.985);
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased pb-12">
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Day Edit Modal -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-md z-40 hidden items-center justify-center p-4">
+    <div class="pro-card rounded-2xl max-w-md w-full p-5 sm:p-6 border border-zinc-700/80">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-widest text-yellow-400">Chỉnh sửa ca làm</span>
+          <h3 id="modal-title" class="text-lg font-extrabold text-white mt-0.5">Ngày ...</h3>
+        </div>
+        <button id="modal-close" type="button" class="p-2 rounded-xl bg-zinc-800/80 text-zinc-400 hover:text-white hover:bg-zinc-700">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- 3 Shifts Toggle + Per-Shift X2 -->
+      <div id="modal-body" class="space-y-2.5"></div>
+
+      <!-- Custom Pay & Note -->
+      <div class="mt-4 p-3.5 rounded-xl bg-zinc-900/90 border border-zinc-800 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div>
+          <label for="modal-custom-pay" class="block text-[11px] font-semibold text-zinc-400 mb-1">Số tiền tuỳ chỉnh (đ)</label>
+          <div class="flex items-center gap-1.5">
+            <input id="modal-custom-pay" type="number" min="0" step="1000" placeholder="Tự động tính" class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-2.5 py-1.5 text-xs font-semibold text-white placeholder-zinc-600 focus:outline-none focus:border-yellow-400" />
+            <button id="modal-custom-clear" type="button" class="px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-zinc-800 text-zinc-300 hover:text-white shrink-0">Reset</button>
+          </div>
+        </div>
+        <div>
+          <label for="modal-note" class="block text-[11px] font-semibold text-zinc-400 mb-1">Ghi chú ngày</label>
+          <input id="modal-note" type="text" placeholder="VD: Lễ X2, làm thay..." class="w-full rounded-lg bg-zinc-950 border border-zinc-700 px-2.5 py-1.5 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-yellow-400" />
+        </div>
+      </div>
+
+      <div id="modal-summary" class="mt-4 px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 flex items-center justify-between text-sm"></div>
+
+      <div class="mt-4 flex justify-end">
+        <button id="modal-done" type="button" class="btn-pro w-full sm:w-auto px-5 py-2.5 rounded-xl font-bold text-xs uppercase tracking-wider bg-yellow-400 text-zinc-950">
+          Lưu & Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-md z-40 hidden items-center justify-center p-4">
+    <div class="pro-card rounded-2xl max-w-md w-full p-5 sm:p-6 border border-zinc-700/80">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold uppercase tracking-wide text-white">Cài đặt hệ thống</h3>
+        <button id="settings-close" type="button" class="p-2 rounded-xl bg-zinc-800/80 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="set-pay-shift" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Giá 1 ca (đ)</label>
+            <input id="set-pay-shift" type="number" min="0" step="1000" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm font-bold text-yellow-400 focus:outline-none focus:border-yellow-400" />
+          </div>
+          <div>
+            <label for="set-bonus-day" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Thưởng ≥2 ca (đ)</label>
+            <input id="set-bonus-day" type="number" min="0" step="1000" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-sm font-bold text-emerald-400 focus:outline-none focus:border-yellow-400" />
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-zinc-800">
+          <label for="sheet-url-input" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Đồng bộ Google Sheets (tuỳ chọn)</label>
+          <input id="sheet-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs text-white placeholder-zinc-600 focus:outline-none focus:border-yellow-400 mb-2" />
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button id="btn-copy-gas" type="button" class="text-xs font-semibold text-yellow-400 hover:underline">
+              Chép mã Google Apps Script
+            </button>
+            <button id="btn-copy-share-link" type="button" class="text-xs font-semibold text-cyan-400 hover:underline">
+              Chép link mở máy khác
+            </button>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+          <button id="btn-reset-demo" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700">
+            Nạp dữ liệu mẫu
+          </button>
+          <button id="btn-settings-save" type="button" class="btn-pro px-5 py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-yellow-400 text-zinc-950">
+            Lưu thay đổi
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Users Management Modal -->
+  <div id="users-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-md z-40 hidden items-center justify-center p-4">
+    <div class="pro-card rounded-2xl max-w-md w-full p-5 sm:p-6 border border-zinc-700/80">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-base font-extrabold uppercase tracking-wide text-white">Chọn & Quản lý người dùng</h3>
+        <button id="users-close" type="button" class="p-2 rounded-xl bg-zinc-800/80 text-zinc-400 hover:text-white">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="add-user-form" class="flex gap-2 mb-4">
+        <input id="new-user-name" type="text" required placeholder="Nhập tên người mới..." class="flex-1 rounded-xl bg-zinc-950 border border-zinc-700 px-3 py-2 text-xs sm:text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-yellow-400" />
+        <button type="submit" class="btn-pro px-4 py-2 rounded-xl text-xs font-bold uppercase bg-yellow-400 text-zinc-950 shrink-0">Thêm</button>
+      </form>
+
+      <div id="users-list" class="space-y-2 max-h-60 overflow-y-auto pr-1"></div>
+    </div>
+  </div>
+
+  <!-- Confirm Clear Modal -->
+  <div id="confirm-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-md z-40 hidden items-center justify-center p-4">
+    <div class="pro-card rounded-2xl max-w-sm w-full p-5 border border-red-500/40">
+      <h3 class="text-base font-extrabold text-white">Xoá toàn bộ dữ liệu?</h3>
+      <p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">Thao tác này sẽ xoá hết các ca đã chấm để bạn bắt đầu tính lại từ 0. Bạn có thể xuất CSV trước nếu cần lưu lại.</p>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700">Huỷ</button>
+        <button id="confirm-ok" type="button" class="btn-pro px-4 py-2 rounded-xl text-xs font-bold bg-red-500 text-white">Xoá sạch</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="bg-zinc-950/85 backdrop-blur-md border-b border-white/10 sticky top-0 z-30">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-yellow-400 to-amber-500 text-zinc-950 flex items-center justify-center shadow-lg shadow-yellow-500/15">
+          <i data-lucide="disc-3" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm sm:text-base font-black uppercase tracking-wider text-white leading-none">
+              Hustle <span class="text-yellow-400">Shift</span>
+            </h1>
+            <span id="sync-status-pill" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-zinc-800 text-zinc-300 border border-white/10">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+              Lưu trên máy
+            </span>
+          </div>
+          <p id="live-date" class="text-[11px] font-medium text-zinc-400 mt-0.5">Đang tải...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <div class="flex items-center bg-zinc-900 border border-white/10 rounded-xl px-2.5 py-1.5 gap-1.5">
+          <i data-lucide="user" class="w-3.5 h-3.5 text-yellow-400 shrink-0"></i>
+          <select id="user-select" aria-label="Chọn người dùng" class="bg-transparent text-xs font-bold text-white focus:outline-none cursor-pointer max-w-[110px] sm:max-w-[150px]"></select>
+          <button id="btn-manage-users" type="button" class="p-1 rounded-lg text-zinc-400 hover:text-yellow-400 hover:bg-zinc-800" title="Thêm / Sửa người dùng">
+            <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+
+        <div class="px-3 py-1.5 rounded-xl bg-zinc-900 border border-white/10 text-right hidden sm:block">
+          <div id="live-clock" class="text-sm sm:text-base font-extrabold tracking-wider text-yellow-400 tabular-nums leading-none">00:00:00</div>
+        </div>
+        <button id="btn-pull-sync" type="button" class="hidden btn-pro p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-cyan-400 hover:border-cyan-400/60" title="Đồng bộ từ Google Sheets">
+          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-open-settings" type="button" class="btn-pro p-2.5 rounded-xl bg-zinc-900 border border-white/10 text-zinc-300 hover:border-yellow-400/60 hover:text-yellow-400" title="Cài đặt">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+    <!-- Monthly KPI Strip -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="pro-card rounded-2xl p-4">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <span>Tổng ca tháng</span>
+          <i data-lucide="layers" class="w-3.5 h-3.5 text-zinc-500"></i>
+        </div>
+        <div id="kpi-shifts" class="text-2xl sm:text-3xl font-black text-white mt-1.5 tabular-nums">0 ca</div>
+        <div id="kpi-hours" class="text-xs font-medium text-zinc-400 mt-0.5">0 tiếng tích luỹ</div>
+      </div>
+
+      <div class="pro-card rounded-2xl p-4">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <span id="kpi-rate-label">Tiền ca (100k)</span>
+          <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-400"></i>
+        </div>
+        <div id="kpi-base-pay" class="text-2xl sm:text-3xl font-black text-emerald-400 mt-1.5 tabular-nums">0đ</div>
+        <div id="kpi-x2-shifts" class="text-xs font-medium text-red-400 mt-0.5">0 ca hệ số X2</div>
+      </div>
+
+      <div class="pro-card rounded-2xl p-4">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+          <span>Thưởng (≥2 ca)</span>
+          <i data-lucide="award" class="w-3.5 h-3.5 text-cyan-400"></i>
+        </div>
+        <div id="kpi-bonus-pay" class="text-2xl sm:text-3xl font-black text-cyan-400 mt-1.5 tabular-nums">0đ</div>
+        <div id="kpi-bonus-days" class="text-xs font-medium text-zinc-400 mt-0.5">0 ngày đạt thưởng</div>
+      </div>
+
+      <div class="pro-card-gold rounded-2xl p-4">
+        <div class="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-yellow-400">
+          <span>Tổng thu nhập</span>
+          <i data-lucide="trending-up" class="w-3.5 h-3.5 text-yellow-400"></i>
+        </div>
+        <div id="kpi-total-pay" class="text-2xl sm:text-3xl font-black text-yellow-400 mt-1.5 tabular-nums">0đ</div>
+        <div id="kpi-month-label" class="text-xs font-medium text-zinc-300 mt-0.5">Tháng 12/2026</div>
+      </div>
+    </section>
+
+    <!-- Today's Check-in (Per-Shift X2) -->
+    <section class="pro-card rounded-2xl p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <div>
+          <div class="flex items-center gap-2 mb-1">
+            <span class="w-2 h-2 rounded-full bg-red-500 animate-pulse"></span>
+            <span class="text-[11px] font-bold uppercase tracking-widest text-red-400">Check-in trực tiếp</span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">Ca làm hôm nay</h2>
+        </div>
+        <span class="text-xs text-zinc-400">Bấm <strong class="text-red-400">X2</strong> ngay trên từng ca nếu ca đó được nhân đôi</span>
+      </div>
+
+      <div id="today-shifts-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+
+      <div id="today-summary-bar" class="mt-4 px-4 py-2.5 rounded-xl bg-zinc-950/90 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-semibold"></div>
+    </section>
+
+    <!-- Monthly Calendar -->
+    <section class="pro-card rounded-2xl p-4 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold tracking-tight text-white">
+            Lịch chấm công <span id="cal-month-title" class="text-yellow-400"></span>
+          </h2>
+          <p class="text-xs text-zinc-400 mt-0.5">Chạm vào ngày bất kỳ để check-in, bật X2 cho từng ca, sửa tiền hoặc thêm ghi chú</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center bg-zinc-950 border border-white/10 rounded-xl p-0.5">
+            <button id="view-btn-cal" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-yellow-400 text-zinc-950">Lịch</button>
+            <button id="view-btn-list" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white">Bảng kê</button>
+          </div>
+
+          <div class="flex items-center bg-zinc-950 border border-white/10 rounded-xl p-0.5">
+            <button id="btn-prev-month" type="button" class="p-2 text-zinc-400 hover:text-yellow-400" title="Tháng trước">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span id="nav-month-text" class="px-2.5 text-xs font-bold text-white min-w-[84px] text-center tabular-nums">12/2026</span>
+            <button id="btn-next-month" type="button" class="p-2 text-zinc-400 hover:text-yellow-400" title="Tháng sau">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <button id="btn-export-csv" type="button" class="btn-pro px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-yellow-400 text-zinc-950 flex items-center gap-1.5">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            Xuất CSV
+          </button>
+
+          <button id="btn-clear-all" type="button" class="btn-pro px-3.5 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-zinc-900 text-red-400 border border-red-500/30 hover:bg-red-500/10 flex items-center gap-1.5">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Từ đầu
+          </button>
+        </div>
+      </div>
+
+      <div id="calendar-view-wrap">
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 border-t border-l border-zinc-800 rounded-t-xl overflow-hidden bg-zinc-900/70 text-center text-xs font-bold text-zinc-400">
+          <div class="py-2.5 border-r border-b border-zinc-800">T2</div>
+          <div class="py-2.5 border-r border-b border-zinc-800">T3</div>
+          <div class="py-2.5 border-r border-b border-zinc-800">T4</div>
+          <div class="py-2.5 border-r border-b border-zinc-800">T5</div>
+          <div class="py-2.5 border-r border-b border-zinc-800">T6</div>
+          <div class="py-2.5 border-r border-b border-zinc-800 text-zinc-300">T7</div>
+          <div class="py-2.5 border-r border-b border-zinc-800 text-red-400">CN</div>
+        </div>
+
+        <!-- Calendar Grid -->
+        <div id="calendar-grid" class="grid grid-cols-7 border-l border-zinc-800 rounded-b-xl overflow-hidden"></div>
+      </div>
+
+      <!-- Payroll List View -->
+      <div id="payroll-list-wrap" class="hidden">
+        <div class="border border-zinc-800 rounded-xl overflow-hidden">
+          <div id="payroll-list-body" class="divide-y divide-zinc-800/80"></div>
+          <div id="payroll-list-footer" class="bg-zinc-900/90 border-t border-zinc-700 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-bold"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'hiphop_shift_checkin_v1';
+
+      const SHIFTS = [
+        { id: 'ca1', short: 'C1', name: 'Ca 1 — Sáng', time: '07:30 – 12:30', pill: 'bg-yellow-400 text-zinc-950', activeCard: 'border-yellow-400/70 bg-yellow-400/10' },
+        { id: 'ca2', short: 'C2', name: 'Ca 2 — Chiều', time: '12:00 – 17:00', pill: 'bg-cyan-400 text-zinc-950', activeCard: 'border-cyan-400/70 bg-cyan-400/10' },
+        { id: 'ca3', short: 'C3', name: 'Ca 3 — Tối', time: '17:00 – 22:00', pill: 'bg-red-500 text-white', activeCard: 'border-red-500/70 bg-red-500/10' }
+      ];
+
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function toDateStr(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+      function formatVND(v) { return Math.round(v).toLocaleString('vi-VN') + 'đ'; }
+      function formatK(v) { return Math.round(v / 1000) + 'k'; }
+
+      function buildDemoCheckins() {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth();
+        const today = now.getDate();
+        const data = {};
+        const samples = [
+          { offset: 1, shifts: { ca1: '07:29', ca2: '11:59' } },
+          { offset: 2, shifts: { ca1: '07:31', ca2: '12:02', x2Shifts: { ca2: true }, note: 'Ca chiều tăng cường X2' } },
+          { offset: 3, shifts: { ca1: '07:30', ca2: '12:00', ca3: '17:00' } }
+        ];
+        samples.forEach(s => {
+          const day = today - s.offset;
+          if (day >= 1) data[y + '-' + pad2(m + 1) + '-' + pad2(day)] = JSON.parse(JSON.stringify(s.shifts));
+        });
+        return data;
+      }
+
+      function createDefaultUser(name, checkins) {
+        return {
+          id: 'u_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          name: name || 'Chấm công',
+          payPerShift: 100000,
+          bonusPerDay: 15000,
+          checkins: checkins || {}
+        };
+      }
+
+      function loadState() {
+        const now = new Date();
+        const defaultUser = {
+          id: 'u_main',
+          name: 'Chấm công',
+          payPerShift: 100000,
+          bonusPerDay: 15000,
+          checkins: buildDemoCheckins()
+        };
+        const fallback = {
+          viewYear: now.getFullYear(),
+          viewMonth: now.getMonth(),
+          viewMode: 'calendar',
+          sheetUrl: '',
+          currentUserId: defaultUser.id,
+          users: [defaultUser]
+        };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          if (!parsed) return fallback;
+          if (!Array.isArray(parsed.users) || parsed.users.length === 0) {
+            const migrated = {
+              id: 'u_main',
+              name: 'Chấm công',
+              payPerShift: parsed.payPerShift || 100000,
+              bonusPerDay: parsed.bonusPerDay !== undefined ? parsed.bonusPerDay : 15000,
+              checkins: (parsed.checkins && typeof parsed.checkins === 'object') ? parsed.checkins : {}
+            };
+            return {
+              viewYear: parsed.viewYear || now.getFullYear(),
+              viewMonth: parsed.viewMonth !== undefined ? parsed.viewMonth : now.getMonth(),
+              viewMode: parsed.viewMode || 'calendar',
+              sheetUrl: parsed.sheetUrl || '',
+              currentUserId: migrated.id,
+              users: [migrated]
+            };
+          }
+          return Object.assign(fallback, parsed);
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function getCurrentUser() {
+        let u = state.users.find(x => x.id === state.currentUserId);
+        if (!u) {
+          u = state.users[0];
+          state.currentUserId = u.id;
+        }
+        return u;
+      }
+
+      function currentCheckins() {
+        return getCurrentUser().checkins;
+      }
+
+      function applySheetFromHash() {
+        try {
+          const hash = window.location.hash || '';
+          if (hash.startsWith('#sheet=')) {
+            const url = decodeURIComponent(hash.slice(7)).trim();
+            if (url.startsWith('https://')) {
+              state.sheetUrl = url;
+              saveState();
+              history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+
+      let state = loadState();
+      let activeModalDate = null;
+      let modalTextDirty = false;
+
+      function showToast(msg, type) {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const cls = {
+          gold: 'bg-yellow-400 text-zinc-950 border-yellow-300',
+          red: 'bg-red-500 text-white border-red-400',
+          dark: 'bg-zinc-900 text-white border-zinc-700'
+        }[type || 'dark'];
+        el.className = 'pointer-events-auto rounded-xl px-4 py-3 text-xs sm:text-sm font-bold border shadow-xl transition-all ' + cls;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          setTimeout(() => el.remove(), 220);
+        }, 2800);
+      }
+
+      function getDayObj(dateStr) {
+        return currentCheckins()[dateStr] || {};
+      }
+
+      function isShiftX2(obj, shiftId) {
+        if (obj.x2Shifts && typeof obj.x2Shifts[shiftId] === 'boolean') {
+          return obj.x2Shifts[shiftId];
+        }
+        // Backward compatibility if older day-level x2 was saved
+        return Boolean(obj.x2);
+      }
+
+      function computeDayPay(dateStr) {
+        const obj = getDayObj(dateStr);
+        const u = getCurrentUser();
+        const rate = u.payPerShift || 100000;
+        let count = 0;
+        let x2Count = 0;
+        let base = 0;
+
+        SHIFTS.forEach(s => {
+          if (obj[s.id]) {
+            count++;
+            const x2 = isShiftX2(obj, s.id);
+            if (x2) x2Count++;
+            base += rate * (x2 ? 2 : 1);
+          }
+        });
+
+        const bonus = count >= 2 ? (u.bonusPerDay !== undefined ? u.bonusPerDay : 15000) : 0;
+        const hasCustom = obj.customPay !== undefined && obj.customPay !== null && obj.customPay !== '';
+        const total = hasCustom ? Number(obj.customPay) : (base + bonus);
+        return { count, x2Count, base, bonus, total, hasCustom, note: obj.note || '' };
+      }
+
+      function cleanupDayIfEmpty(dateStr) {
+        const obj = currentCheckins()[dateStr];
+        if (!obj) return;
+        const hasShift = SHIFTS.some(s => Boolean(obj[s.id]));
+        const hasX2 = obj.x2Shifts && SHIFTS.some(s => Boolean(obj.x2Shifts[s.id]));
+        const hasCustom = obj.customPay !== undefined && obj.customPay !== null && obj.customPay !== '';
+        if (!hasShift && !hasX2 && !hasCustom && !obj.note) {
+          delete currentCheckins()[dateStr];
+        }
+      }
+
+      async function syncDayToSheet(dateStr) {
+        if (!state.sheetUrl || !state.sheetUrl.startsWith('https://')) return;
+        const obj = getDayObj(dateStr);
+        const p = computeDayPay(dateStr);
+        const x2List = SHIFTS.filter(s => obj[s.id] && isShiftX2(obj, s.id)).map(s => s.short).join(',');
+        try {
+          await fetch(state.sheetUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              user: getCurrentUser().name,
+              date: dateStr,
+              ca1: obj.ca1 || '',
+              ca2: obj.ca2 || '',
+              ca3: obj.ca3 || '',
+              x2: x2List,
+              count: p.count,
+              base: p.base,
+              bonus: p.bonus,
+              total: p.total,
+              note: p.note
+            })
+          });
+        } catch (e) {}
+      }
+
+      async function pullFromSheet(silent) {
+        if (!state.sheetUrl || !state.sheetUrl.startsWith('https://')) return;
+        const pill = document.getElementById('sync-status-pill');
+        if (pill) pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-yellow-400 animate-pulse"></span>Đang đồng bộ...';
+        try {
+          const targetUser = getCurrentUser();
+          const sep = state.sheetUrl.includes('?') ? '&' : '?';
+          const res = await fetch(state.sheetUrl + sep + 'user=' + encodeURIComponent(targetUser.name), { method: 'GET' });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          const rows = Array.isArray(data) ? data : (data && Array.isArray(data.rows) ? data.rows : null);
+          if (!Array.isArray(rows)) throw new Error('Invalid data');
+          if (data && Array.isArray(data.users) && data.users.length > 0) {
+            data.users.forEach(name => {
+              if (name && !state.users.some(u => u.name === name)) {
+                state.users.push(createDefaultUser(name, {}));
+              }
+            });
+          }
+          const nextCheckins = {};
+          rows.forEach(r => {
+            if (!r || !r.date) return;
+            const entry = {};
+            if (r.ca1) entry.ca1 = String(r.ca1);
+            if (r.ca2) entry.ca2 = String(r.ca2);
+            if (r.ca3) entry.ca3 = String(r.ca3);
+            if (r.x2) {
+              const x2Set = String(r.x2).split(',').map(x => x.trim());
+              entry.x2Shifts = {};
+              SHIFTS.forEach(sh => {
+                if (x2Set.includes(sh.short) || x2Set.includes(sh.id)) entry.x2Shifts[sh.id] = true;
+              });
+            }
+            if (r.note) entry.note = String(r.note);
+            const expectedBase = SHIFTS.reduce((sum, sh) => {
+              if (!entry[sh.id]) return sum;
+              const is2 = entry.x2Shifts && entry.x2Shifts[sh.id];
+              return sum + (getCurrentUser().payPerShift || 100000) * (is2 ? 2 : 1);
+            }, 0);
+            const cnt = SHIFTS.filter(sh => Boolean(entry[sh.id])).length;
+            const expectedTotal = expectedBase + (cnt >= 2 ? (getCurrentUser().bonusPerDay || 15000) : 0);
+            if (r.total !== undefined && r.total !== '' && Number(r.total) !== expectedTotal) {
+              entry.customPay = Number(r.total);
+            }
+            nextCheckins[String(r.date)] = entry;
+          });
+          targetUser.checkins = nextCheckins;
+          saveState();
+          renderAll();
+          if (!silent) showToast('Đã đồng bộ dữ liệu từ Google Sheets!', 'gold');
+        } catch (e) {
+          if (!silent) showToast('Không thể tải từ Sheets (kiểm tra lại mã doGet)', 'red');
+          renderMonthlyKPIs();
+        }
+      }
+
+      function toggleShift(dateStr, shiftId) {
+        if (!currentCheckins()[dateStr]) currentCheckins()[dateStr] = {};
+        const obj = currentCheckins()[dateStr];
+        const shift = SHIFTS.find(s => s.id === shiftId);
+
+        if (obj[shiftId]) {
+          delete obj[shiftId];
+          cleanupDayIfEmpty(dateStr);
+          saveState();
+          renderAll();
+          showToast('Đã bỏ ' + shift.name, 'dark');
+        } else {
+          const now = new Date();
+          const hm = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+          obj[shiftId] = hm;
+          saveState();
+          const p = computeDayPay(dateStr);
+          renderAll();
+          if (p.count === 2) {
+            showToast('Đủ 2 ca! Nhận thêm +' + formatK(getCurrentUser().bonusPerDay) + ' thưởng', 'gold');
+          } else {
+            showToast('Check-in ' + shift.name + ' lúc ' + hm, 'gold');
+          }
+        }
+        syncDayToSheet(dateStr);
+        if (activeModalDate === dateStr) renderModalContent(dateStr);
+      }
+
+      function toggleShiftX2(dateStr, shiftId) {
+        if (!currentCheckins()[dateStr]) currentCheckins()[dateStr] = {};
+        const obj = currentCheckins()[dateStr];
+        if (!obj.x2Shifts) {
+          obj.x2Shifts = {};
+          if (obj.x2) {
+            SHIFTS.forEach(s => { if (obj[s.id]) obj.x2Shifts[s.id] = true; });
+            delete obj.x2;
+          }
+        }
+        obj.x2Shifts[shiftId] = !obj.x2Shifts[shiftId];
+        const shift = SHIFTS.find(s => s.id === shiftId);
+        cleanupDayIfEmpty(dateStr);
+        saveState();
+        renderAll();
+        syncDayToSheet(dateStr);
+        showToast(obj.x2Shifts[shiftId] ? 'Đã bật X2 cho ' + shift.name : 'Đã tắt X2 cho ' + shift.name, obj.x2Shifts[shiftId] ? 'red' : 'dark');
+        if (activeModalDate === dateStr) renderModalContent(dateStr);
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const days = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+        document.getElementById('live-date').textContent =
+          days[now.getDay()] + ', ' + pad2(now.getDate()) + '/' + pad2(now.getMonth() + 1) + '/' + now.getFullYear();
+        document.getElementById('live-clock').textContent =
+          pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ':' + pad2(now.getSeconds());
+      }
+
+      function renderMonthlyKPIs() {
+        const prefix = state.viewYear + '-' + pad2(state.viewMonth + 1) + '-';
+        let totalShifts = 0, baseSum = 0, bonusSum = 0, bonusDays = 0, x2ShiftsTotal = 0, grandTotal = 0;
+
+        Object.keys(currentCheckins()).forEach(ds => {
+          if (ds.startsWith(prefix)) {
+            const p = computeDayPay(ds);
+            totalShifts += p.count;
+            baseSum += p.base;
+            bonusSum += p.bonus;
+            grandTotal += p.total;
+            x2ShiftsTotal += p.x2Count;
+            if (p.bonus > 0) bonusDays++;
+          }
+        });
+
+        document.getElementById('kpi-shifts').textContent = totalShifts + ' ca';
+        document.getElementById('kpi-hours').textContent = (totalShifts * 5) + ' tiếng tích luỹ';
+        document.getElementById('kpi-rate-label').textContent = 'Tiền ca (' + formatK(getCurrentUser().payPerShift) + ')';
+        document.getElementById('kpi-base-pay').textContent = formatVND(baseSum);
+        document.getElementById('kpi-x2-shifts').textContent = x2ShiftsTotal + ' ca hệ số X2';
+        document.getElementById('kpi-bonus-pay').textContent = formatVND(bonusSum);
+        document.getElementById('kpi-bonus-days').textContent = bonusDays + ' ngày đạt thưởng';
+        document.getElementById('kpi-total-pay').textContent = formatVND(grandTotal);
+        document.getElementById('kpi-month-label').textContent = 'Tháng ' + pad2(state.viewMonth + 1) + '/' + state.viewYear;
+
+        const pill = document.getElementById('sync-status-pill');
+        const pullBtn = document.getElementById('btn-pull-sync');
+        if (state.sheetUrl) {
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400"></span>Đã nối Sheets';
+          pullBtn.classList.remove('hidden');
+        } else {
+          pill.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Lưu trên máy';
+          pullBtn.classList.add('hidden');
+        }
+      }
+
+      function renderToday() {
+        const todayStr = toDateStr(new Date());
+        const obj = getDayObj(todayStr);
+        const p = computeDayPay(todayStr);
+
+        const grid = document.getElementById('today-shifts-grid');
+        grid.innerHTML = '';
+
+        SHIFTS.forEach(s => {
+          const checkedTime = obj[s.id];
+          const x2 = isShiftX2(obj, s.id);
+          const shiftPrice = getCurrentUser().payPerShift * (x2 ? 2 : 1);
+          const card = document.createElement('div');
+          card.className = 'rounded-xl p-4 border transition-all flex flex-col justify-between gap-3 ' +
+            (checkedTime ? s.activeCard : 'border-white/10 bg-zinc-950/70 hover:border-white/25');
+
+          card.innerHTML =
+            '<div>' +
+              '<div class="flex items-center justify-between gap-2 mb-1.5">' +
+                '<span class="px-2 py-0.5 rounded text-[11px] font-black uppercase ' + s.pill + '">' + s.short + '</span>' +
+                '<div class="flex items-center gap-1.5">' +
+                  '<span class="text-xs font-bold ' + (x2 ? 'text-red-400' : 'text-zinc-400') + '">' + formatK(shiftPrice) + '</span>' +
+                  '<button type="button" data-x2="' + s.id + '" class="px-2 py-0.5 rounded text-[10px] font-black uppercase border transition-colors ' +
+                    (x2 ? 'bg-red-500 text-white border-red-400' : 'bg-zinc-900 text-zinc-400 border-zinc-700 hover:border-red-400 hover:text-red-400') + '">X2</button>' +
+                '</div>' +
+              '</div>' +
+              '<div class="text-base font-extrabold text-white">' + s.name + '</div>' +
+              '<div class="text-xs font-medium text-zinc-400 mt-0.5 tabular-nums">' + s.time + '</div>' +
+            '</div>' +
+            (checkedTime
+              ? '<div class="flex items-center justify-between pt-2.5 border-t border-white/10">' +
+                  '<span class="text-xs font-bold text-emerald-400">✓ Vào lúc ' + checkedTime + '</span>' +
+                  '<button type="button" data-toggle="' + s.id + '" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-zinc-300 hover:text-red-400">Huỷ</button>' +
+                '</div>'
+              : '<button type="button" data-toggle="' + s.id + '" class="btn-pro w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider bg-yellow-400 text-zinc-950 cursor-pointer">' +
+                  'Check-in ngay' +
+                '</button>');
+
+          card.querySelector('[data-toggle]').addEventListener('click', () => toggleShift(todayStr, s.id));
+          card.querySelector('[data-x2]').addEventListener('click', () => toggleShiftX2(todayStr, s.id));
+          grid.appendChild(card);
+        });
+
+        const bar = document.getElementById('today-summary-bar');
+        bar.innerHTML =
+          '<span class="text-zinc-300">Hôm nay: <strong class="text-white">' + p.count + '/3 ca</strong>' +
+            (p.bonus > 0 ? ' • <span class="text-cyan-400">Thưởng +' + formatK(p.bonus) + '</span>' : '') +
+            (p.x2Count > 0 ? ' • <span class="text-red-400">' + p.x2Count + ' ca X2</span>' : '') +
+            (p.hasCustom ? ' • <span class="text-yellow-400">Số tiền tuỳ chỉnh</span>' : '') +
+          '</span>' +
+          '<span class="text-base font-black text-yellow-400 tabular-nums">' + formatVND(p.total) + '</span>';
+      }
+
+      function renderCalendar() {
+        const y = state.viewYear;
+        const m = state.viewMonth;
+        document.getElementById('cal-month-title').textContent = pad2(m + 1) + '/' + y;
+        document.getElementById('nav-month-text').textContent = pad2(m + 1) + '/' + y;
+
+        const firstDay = new Date(y, m, 1);
+        const daysInMonth = new Date(y, m + 1, 0).getDate();
+        const startOffset = (firstDay.getDay() + 6) % 7;
+        const todayStr = toDateStr(new Date());
+
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = '';
+
+        for (let i = 0; i < startOffset; i++) {
+          const empty = document.createElement('div');
+          empty.className = 'min-h-[72px] sm:min-h-[84px] bg-zinc-950/60 border-r border-b border-zinc-800';
+          grid.appendChild(empty);
+        }
+
+        for (let day = 1; day <= daysInMonth; day++) {
+          const ds = y + '-' + pad2(m + 1) + '-' + pad2(day);
+          const obj = getDayObj(ds);
+          const p = computeDayPay(ds);
+          const isToday = ds === todayStr;
+
+          const cell = document.createElement('button');
+          cell.type = 'button';
+          cell.className = 'text-left min-h-[72px] sm:min-h-[84px] p-2 border-r border-b border-zinc-800 transition-colors flex flex-col justify-between cursor-pointer ' +
+            (isToday
+              ? 'bg-yellow-400/10 hover:bg-yellow-400/15'
+              : p.total > 0
+                ? 'bg-zinc-900/90 hover:bg-zinc-800/80'
+                : 'bg-zinc-950/80 hover:bg-zinc-900/60');
+
+          const activeLabels = SHIFTS
+            .filter(s => Boolean(obj[s.id]))
+            .map(s => s.short + (isShiftX2(obj, s.id) ? '×2' : ''))
+            .join(' · ');
+
+          cell.innerHTML =
+            '<div class="flex items-center justify-between w-full">' +
+              '<span class="text-xs sm:text-sm font-bold leading-none ' +
+                (isToday ? 'px-1.5 py-0.5 rounded bg-yellow-400 text-zinc-950' : (p.total > 0 ? 'text-white' : 'text-zinc-400')) + '">' +
+                day +
+              '</span>' +
+              (p.note ? '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400" title="' + p.note + '"></span>' : '') +
+            '</div>' +
+            (p.total > 0
+              ? '<div class="mt-1">' +
+                  (activeLabels ? '<div class="text-[10px] font-semibold text-zinc-300 truncate">' + activeLabels + '</div>' : '') +
+                  '<div class="text-xs font-extrabold text-yellow-400 tabular-nums mt-0.5">' + formatK(p.total) + '</div>' +
+                '</div>'
+              : '<div class="h-4"></div>');
+
+          cell.addEventListener('click', () => openDayModal(ds));
+          grid.appendChild(cell);
+        }
+      }
+
+      function renderModalContent(ds) {
+        const parts = ds.split('-');
+        document.getElementById('modal-title').textContent = 'Ngày ' + parts[2] + '/' + parts[1] + '/' + parts[0];
+        const obj = getDayObj(ds);
+        const p = computeDayPay(ds);
+
+        const body = document.getElementById('modal-body');
+        body.innerHTML = '';
+        SHIFTS.forEach(s => {
+          const checked = obj[s.id];
+          const x2 = isShiftX2(obj, s.id);
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-3 rounded-xl border ' +
+            (checked ? s.activeCard : 'border-white/10 bg-zinc-950');
+          row.innerHTML =
+            '<div>' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="px-1.5 py-0.5 rounded text-[10px] font-black ' + s.pill + '">' + s.short + '</span>' +
+                '<span class="text-sm font-bold text-white">' + s.name + '</span>' +
+              '</div>' +
+              '<div class="text-xs text-zinc-400 mt-0.5">' + s.time + (checked ? ' • ' + checked : '') + '</div>' +
+            '</div>' +
+            '<div class="flex items-center gap-1.5 shrink-0">' +
+              '<button type="button" data-mx2="' + s.id + '" class="px-2.5 py-1.5 rounded-lg text-xs font-black uppercase border ' +
+                (x2 ? 'bg-red-500 text-white border-red-400' : 'bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-red-400') + '">X2</button>' +
+              '<button type="button" data-mtog="' + s.id + '" class="btn-pro px-3 py-1.5 rounded-lg text-xs font-bold uppercase ' +
+                (checked ? 'bg-zinc-800 text-red-400' : 'bg-yellow-400 text-zinc-950') + '">' +
+                (checked ? 'Bỏ' : 'Chọn') +
+              '</button>' +
+            '</div>';
+          row.querySelector('[data-mtog]').addEventListener('click', () => toggleShift(ds, s.id));
+          row.querySelector('[data-mx2]').addEventListener('click', () => toggleShiftX2(ds, s.id));
+          body.appendChild(row);
+        });
+
+        document.getElementById('modal-custom-pay').value = p.hasCustom ? obj.customPay : '';
+        document.getElementById('modal-note').value = p.note || '';
+
+        document.getElementById('modal-summary').innerHTML =
+          '<span class="text-zinc-300 font-semibold">' + p.count + ' ca' + (p.x2Count > 0 ? ' (' + p.x2Count + ' X2)' : '') + (p.bonus > 0 ? ' + Thưởng' : '') + '</span>' +
+          '<span class="text-lg font-black text-yellow-400 tabular-nums">' + formatVND(p.total) + '</span>';
+      }
+
+      function openDayModal(ds) {
+        activeModalDate = ds;
+        modalTextDirty = false;
+        renderModalContent(ds);
+        const bd = document.getElementById('modal-backdrop');
+        bd.classList.remove('hidden');
+        bd.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeModal() {
+        activeModalDate = null;
+        const bd = document.getElementById('modal-backdrop');
+        bd.classList.add('hidden');
+        bd.classList.remove('flex');
+      }
+
+      document.getElementById('modal-custom-pay').addEventListener('input', e => {
+        if (!activeModalDate) return;
+        modalTextDirty = true;
+        if (!currentCheckins()[activeModalDate]) currentCheckins()[activeModalDate] = {};
+        const val = e.target.value.trim();
+        if (val === '') {
+          delete currentCheckins()[activeModalDate].customPay;
+          cleanupDayIfEmpty(activeModalDate);
+        } else {
+          currentCheckins()[activeModalDate].customPay = Math.max(0, Number(val));
+        }
+        saveState();
+        renderAll();
+        const p = computeDayPay(activeModalDate);
+        document.getElementById('modal-summary').innerHTML =
+          '<span class="text-zinc-300 font-semibold">' + p.count + ' ca' + (p.x2Count > 0 ? ' (' + p.x2Count + ' X2)' : '') + (p.bonus > 0 ? ' + Thưởng' : '') + '</span>' +
+          '<span class="text-lg font-black text-yellow-400 tabular-nums">' + formatVND(p.total) + '</span>';
+      });
+
+      document.getElementById('modal-note').addEventListener('input', e => {
+        if (!activeModalDate) return;
+        modalTextDirty = true;
+        if (!currentCheckins()[activeModalDate]) currentCheckins()[activeModalDate] = {};
+        const val = e.target.value;
+        if (!val.trim()) {
+          delete currentCheckins()[activeModalDate].note;
+          cleanupDayIfEmpty(activeModalDate);
+        } else {
+          currentCheckins()[activeModalDate].note = val;
+        }
+        saveState();
+        renderCalendar();
+      });
+
+      document.getElementById('modal-custom-clear').addEventListener('click', () => {
+        if (!activeModalDate) return;
+        if (currentCheckins()[activeModalDate]) {
+          delete currentCheckins()[activeModalDate].customPay;
+          cleanupDayIfEmpty(activeModalDate);
+          saveState();
+          renderAll();
+          renderModalContent(activeModalDate);
+        }
+      });
+
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-done').addEventListener('click', () => {
+        if (activeModalDate && modalTextDirty) syncDayToSheet(activeModalDate);
+        closeModal();
+      });
+      document.getElementById('modal-backdrop').addEventListener('click', e => {
+        if (e.target.id === 'modal-backdrop') closeModal();
+      });
+
+      // Settings Modal
+      const settingsBd = document.getElementById('settings-backdrop');
+      document.getElementById('btn-open-settings').addEventListener('click', () => {
+        document.getElementById('set-pay-shift').value = getCurrentUser().payPerShift;
+        document.getElementById('set-bonus-day').value = getCurrentUser().bonusPerDay;
+        document.getElementById('sheet-url-input').value = state.sheetUrl || '';
+        settingsBd.classList.remove('hidden');
+        settingsBd.classList.add('flex');
+      });
+      document.getElementById('settings-close').addEventListener('click', () => {
+        settingsBd.classList.add('hidden');
+        settingsBd.classList.remove('flex');
+      });
+      settingsBd.addEventListener('click', e => {
+        if (e.target.id === 'settings-backdrop') {
+          settingsBd.classList.add('hidden');
+          settingsBd.classList.remove('flex');
+        }
+      });
+      document.getElementById('btn-settings-save').addEventListener('click', () => {
+        getCurrentUser().payPerShift = Math.max(0, Number(document.getElementById('set-pay-shift').value || 100000));
+        getCurrentUser().bonusPerDay = Math.max(0, Number(document.getElementById('set-bonus-day').value || 0));
+        const url = document.getElementById('sheet-url-input').value.trim();
+        if (url && !url.startsWith('https://')) {
+          showToast('Link Google Sheets phải bắt đầu bằng https://', 'red');
+          return;
+        }
+        state.sheetUrl = url;
+        saveState();
+        renderAll();
+        settingsBd.classList.add('hidden');
+        settingsBd.classList.remove('flex');
+        showToast('Đã lưu cài đặt hệ thống', 'gold');
+        if (url) pullFromSheet(false);
+      });
+
+      document.getElementById('btn-pull-sync').addEventListener('click', () => {
+        pullFromSheet(false);
+      });
+
+      document.getElementById('btn-copy-share-link').addEventListener('click', () => {
+        const url = document.getElementById('sheet-url-input').value.trim() || state.sheetUrl;
+        if (!url || !url.startsWith('https://')) {
+          showToast('Hãy dán link Google Sheets trước', 'red');
+          return;
+        }
+        const shareUrl = window.location.origin + window.location.pathname + '#sheet=' + encodeURIComponent(url);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(shareUrl).then(() => showToast('Đã chép link mở trên thiết bị khác!', 'gold'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = shareUrl;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Đã chép link mở trên thiết bị khác!', 'gold');
+        }
+      });
+
+      document.getElementById('btn-copy-gas').addEventListener('click', () => {
+        const gasCode = [
+          'function getOrCreateTab(name, createIfMissing) {',
+          '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+          '  var tabName = name || "Chấm công";',
+          '  var sh = ss.getSheetByName(tabName);',
+          '  if (!sh && createIfMissing) { sh = ss.insertSheet(tabName); }',
+          '  return sh;',
+          '}',
+          '',
+          'function doGet(e) {',
+          '  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+          '  var userNames = ss.getSheets().map(function(s) { return s.getName(); });',
+          '  var userName = (e && e.parameter && e.parameter.user) ? e.parameter.user : "Chấm công";',
+          '  var sheet = getOrCreateTab(userName, false);',
+          '  var out = [];',
+          '  if (sheet && sheet.getLastRow() > 1) {',
+          '    var vals = sheet.getDataRange().getDisplayValues();',
+          '    for (var i = 1; i < vals.length; i++) {',
+          '      var dStr = String(vals[i][0]).trim();',
+          '      if (!dStr) continue;',
+          '      out.push({ date: dStr, ca1: vals[i][1], ca2: vals[i][2], ca3: vals[i][3], x2: vals[i][4], count: Number(vals[i][5] || 0), base: Number(vals[i][6] || 0), bonus: Number(vals[i][7] || 0), total: Number(vals[i][8] || 0), note: vals[i][9] });',
+          '    }',
+          '  }',
+          '  return ContentService.createTextOutput(JSON.stringify({ users: userNames, rows: out })).setMimeType(ContentService.MimeType.JSON);',
+          '}',
+          '',
+          'function doPost(e) {',
+          '  var lock = LockService.getScriptLock();',
+          '  lock.waitLock(10000);',
+          '  try {',
+          '    var data = JSON.parse(e.postData.contents);',
+          '    var sheet = getOrCreateTab(data.user, true);',
+          '    if (sheet.getLastRow() === 0) {',
+          '      sheet.appendRow(["Ngày", "Ca 1", "Ca 2", "Ca 3", "Ca X2", "Số ca", "Tiền ca", "Thưởng", "Tổng ngày", "Ghi chú"]);',
+          '    }',
+          '    var row = ["\x27" + data.date, data.ca1 ? "\x27" + data.ca1 : "", data.ca2 ? "\x27" + data.ca2 : "", data.ca3 ? "\x27" + data.ca3 : "", data.x2, data.count, data.base, data.bonus, data.total, data.note];',
+          '    var vals = sheet.getDataRange().getDisplayValues();',
+          '    var foundRow = -1;',
+          '    for (var i = 1; i < vals.length; i++) {',
+          '      if (String(vals[i][0]).trim() === String(data.date).trim()) { foundRow = i + 1; break; }',
+          '    }',
+          '    if (foundRow > 0) {',
+          '      if (data.count === 0 && !data.total && !data.note) { sheet.deleteRow(foundRow); }',
+          '      else { sheet.getRange(foundRow, 1, 1, row.length).setValues([row]); }',
+          '    } else if (data.count > 0 || data.total > 0 || data.note) {',
+          '      sheet.appendRow(row);',
+          '    }',
+          '    return ContentService.createTextOutput("OK");',
+          '  } finally {',
+          '    lock.releaseLock();',
+          '  }',
+          '}'
+        ].join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(gasCode).then(() => showToast('Đã chép mã Apps Script!', 'gold'));
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = gasCode;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast('Đã chép mã Apps Script!', 'gold');
+        }
+      });
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        const now = new Date();
+        state.viewYear = now.getFullYear();
+        state.viewMonth = now.getMonth();
+        getCurrentUser().checkins = buildDemoCheckins();
+        saveState();
+        renderAll();
+        settingsBd.classList.add('hidden');
+        settingsBd.classList.remove('flex');
+        showToast('Đã nạp dữ liệu mẫu', 'dark');
+      });
+
+      // Confirm Clear All Modal
+      const confirmBd = document.getElementById('confirm-backdrop');
+      document.getElementById('btn-clear-all').addEventListener('click', () => {
+        confirmBd.classList.remove('hidden');
+        confirmBd.classList.add('flex');
+      });
+      document.getElementById('confirm-cancel').addEventListener('click', () => {
+        confirmBd.classList.add('hidden');
+        confirmBd.classList.remove('flex');
+      });
+      confirmBd.addEventListener('click', e => {
+        if (e.target.id === 'confirm-backdrop') {
+          confirmBd.classList.add('hidden');
+          confirmBd.classList.remove('flex');
+        }
+      });
+      document.getElementById('confirm-ok').addEventListener('click', () => {
+        getCurrentUser().checkins = {};
+        saveState();
+        renderAll();
+        confirmBd.classList.add('hidden');
+        confirmBd.classList.remove('flex');
+        showToast('Đã xoá sạch dữ liệu — bắt đầu từ 0!', 'gold');
+      });
+
+      document.getElementById('btn-prev-month').addEventListener('click', () => {
+        if (state.viewMonth === 0) { state.viewMonth = 11; state.viewYear--; }
+        else state.viewMonth--;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btn-next-month').addEventListener('click', () => {
+        if (state.viewMonth === 11) { state.viewMonth = 0; state.viewYear++; }
+        else state.viewMonth++;
+        saveState();
+        renderAll();
+      });
+
+      document.getElementById('btn-export-csv').addEventListener('click', () => {
+        const prefix = state.viewYear + '-' + pad2(state.viewMonth + 1) + '-';
+        const headers = ['Ngày', 'Ca 1', 'Ca 2', 'Ca 3', 'Ca X2', 'Số ca', 'Tiền ca', 'Thưởng', 'Tổng ngày', 'Ghi chú'];
+        const dates = Object.keys(currentCheckins()).filter(d => d.startsWith(prefix)).sort();
+        const rows = dates.map(d => {
+          const obj = getDayObj(d);
+          const p = computeDayPay(d);
+          const parts = d.split('-');
+          const x2List = SHIFTS.filter(s => obj[s.id] && isShiftX2(obj, s.id)).map(s => s.short).join(', ');
+          return [
+            parts[2] + '/' + parts[1] + '/' + parts[0],
+            obj.ca1 || '-', obj.ca2 || '-', obj.ca3 || '-',
+            x2List || '-', p.count, p.base, p.bonus, p.total, p.note
+          ].map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',');
+        });
+        const csv = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'cham-cong-' + pad2(state.viewMonth + 1) + '-' + state.viewYear + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Đã xuất file CSV bảng lương!', 'gold');
+      });
+
+      function renderPayrollList() {
+        const prefix = state.viewYear + '-' + pad2(state.viewMonth + 1) + '-';
+        const dates = Object.keys(currentCheckins())
+          .filter(d => d.startsWith(prefix))
+          .sort();
+
+        const body = document.getElementById('payroll-list-body');
+        const footer = document.getElementById('payroll-list-footer');
+        body.innerHTML = '';
+
+        const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+        let totalShifts = 0, totalBonus = 0, totalMoney = 0, validDays = 0;
+
+        dates.forEach(ds => {
+          const obj = getDayObj(ds);
+          const p = computeDayPay(ds);
+          if (p.count === 0 && !p.hasCustom) return;
+          validDays++;
+          totalShifts += p.count;
+          totalBonus += p.bonus;
+          totalMoney += p.total;
+
+          const [y, m, d] = ds.split('-').map(Number);
+          const wd = days[new Date(y, m - 1, d).getDay()];
+          const shiftTags = SHIFTS
+            .filter(s => Boolean(obj[s.id]))
+            .map(s => s.short + ' (' + obj[s.id] + ')' + (isShiftX2(obj, s.id) ? ' ×2' : ''))
+            .join(' • ');
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'w-full text-left px-4 py-3 bg-zinc-950/70 hover:bg-zinc-900 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-2 cursor-pointer';
+          row.innerHTML =
+            '<div class="flex items-start sm:items-center gap-3">' +
+              '<div class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-center shrink-0 min-w-[58px]">' +
+                '<div class="text-xs font-extrabold text-white">' + pad2(d) + '/' + pad2(m) + '</div>' +
+                '<div class="text-[10px] font-semibold text-zinc-400">' + wd + '</div>' +
+              '</div>' +
+              '<div>' +
+                '<div class="text-xs sm:text-sm font-bold text-zinc-200">' + (shiftTags || 'Tuỳ chỉnh') + '</div>' +
+                '<div class="text-[11px] text-zinc-400 mt-0.5">' +
+                  p.count + ' ca' +
+                  (p.bonus > 0 ? ' • <span class="text-cyan-400">Thưởng +' + formatK(p.bonus) + '</span>' : '') +
+                  (p.note ? ' • <span class="text-zinc-300">' + p.note + '</span>' : '') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="text-sm sm:text-base font-black text-yellow-400 tabular-nums self-end sm:self-center">' +
+              formatVND(p.total) +
+            '</div>';
+
+          row.addEventListener('click', () => openDayModal(ds));
+          body.appendChild(row);
+        });
+
+        if (validDays === 0) {
+          body.innerHTML = '<div class="py-10 text-center text-xs sm:text-sm text-zinc-500 bg-zinc-950/60">Tháng này chưa có ngày nào được chấm công.</div>';
+        }
+
+        footer.innerHTML =
+          '<span class="text-zinc-300">Tổng cộng: <strong class="text-white">' + validDays + ' ngày</strong> (' + totalShifts + ' ca' + (totalBonus > 0 ? ' • Thưởng ' + formatVND(totalBonus) : '') + ')</span>' +
+          '<span class="text-base font-black text-yellow-400 tabular-nums">' + formatVND(totalMoney) + '</span>';
+      }
+
+      function applyViewMode() {
+        const isList = state.viewMode === 'list';
+        const calWrap = document.getElementById('calendar-view-wrap');
+        const listWrap = document.getElementById('payroll-list-wrap');
+        const btnCal = document.getElementById('view-btn-cal');
+        const btnList = document.getElementById('view-btn-list');
+
+        if (isList) {
+          calWrap.classList.add('hidden');
+          listWrap.classList.remove('hidden');
+          btnList.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-yellow-400 text-zinc-950';
+          btnCal.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white';
+        } else {
+          calWrap.classList.remove('hidden');
+          listWrap.classList.add('hidden');
+          btnCal.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors bg-yellow-400 text-zinc-950';
+          btnList.className = 'px-3 py-1.5 rounded-lg text-xs font-bold transition-colors text-zinc-400 hover:text-white';
+        }
+      }
+
+      document.getElementById('view-btn-cal').addEventListener('click', () => {
+        state.viewMode = 'calendar';
+        saveState();
+        applyViewMode();
+      });
+
+      document.getElementById('view-btn-list').addEventListener('click', () => {
+        state.viewMode = 'list';
+        saveState();
+        applyViewMode();
+        renderPayrollList();
+      });
+
+      function renderUsersUI() {
+        const sel = document.getElementById('user-select');
+        const current = getCurrentUser();
+        sel.innerHTML = '';
+        state.users.forEach(u => {
+          const opt = document.createElement('option');
+          opt.value = u.id;
+          opt.textContent = u.name;
+          sel.appendChild(opt);
+        });
+        sel.value = current.id;
+
+        const list = document.getElementById('users-list');
+        if (!list) return;
+        list.innerHTML = '';
+        state.users.forEach(u => {
+          const isCur = u.id === current.id;
+          const cnt = Object.keys(u.checkins || {}).length;
+          const row = document.createElement('div');
+          row.className = 'flex items-center justify-between gap-2 p-3 rounded-xl border ' +
+            (isCur ? 'border-yellow-400/60 bg-yellow-400/10' : 'border-white/10 bg-zinc-950');
+          row.innerHTML =
+            '<button type="button" data-pick="' + u.id + '" class="text-left flex-1">' +
+              '<div class="text-sm font-bold text-white">' + u.name + (isCur ? ' <span class="text-[10px] text-yellow-400">(Đang chọn)</span>' : '') + '</div>' +
+              '<div class="text-[11px] text-zinc-400">' + cnt + ' ngày đã chấm</div>' +
+            '</button>' +
+            (state.users.length > 1
+              ? '<button type="button" data-delu="' + u.id + '" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-zinc-800 text-red-400 hover:bg-red-500/20">Xoá</button>'
+              : '');
+
+          row.querySelector('[data-pick]').addEventListener('click', () => {
+            state.currentUserId = u.id;
+            saveState();
+            renderAll();
+            document.getElementById('users-backdrop').classList.add('hidden');
+            document.getElementById('users-backdrop').classList.remove('flex');
+            if (state.sheetUrl) pullFromSheet(true);
+            showToast('Đã chuyển sang phiên: ' + u.name, 'gold');
+          });
+          const delBtn = row.querySelector('[data-delu]');
+          if (delBtn) {
+            delBtn.addEventListener('click', () => {
+              state.users = state.users.filter(x => x.id !== u.id);
+              if (state.currentUserId === u.id) state.currentUserId = state.users[0].id;
+              saveState();
+              renderAll();
+              showToast('Đã xoá người dùng ' + u.name, 'dark');
+            });
+          }
+          list.appendChild(row);
+        });
+      }
+
+      document.getElementById('user-select').addEventListener('change', e => {
+        state.currentUserId = e.target.value;
+        saveState();
+        renderAll();
+        if (state.sheetUrl) pullFromSheet(true);
+        showToast('Đã chuyển sang: ' + getCurrentUser().name, 'gold');
+      });
+
+      const usersBd = document.getElementById('users-backdrop');
+      document.getElementById('btn-manage-users').addEventListener('click', () => {
+        renderUsersUI();
+        usersBd.classList.remove('hidden');
+        usersBd.classList.add('flex');
+      });
+      document.getElementById('users-close').addEventListener('click', () => {
+        usersBd.classList.add('hidden');
+        usersBd.classList.remove('flex');
+      });
+      usersBd.addEventListener('click', e => {
+        if (e.target.id === 'users-backdrop') {
+          usersBd.classList.add('hidden');
+          usersBd.classList.remove('flex');
+        }
+      });
+      document.getElementById('add-user-form').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('new-user-name').value.trim();
+        if (!name) return;
+        const nu = createDefaultUser(name, {});
+        state.users.push(nu);
+        state.currentUserId = nu.id;
+        document.getElementById('new-user-name').value = '';
+        saveState();
+        renderAll();
+        if (state.sheetUrl) pullFromSheet(true);
+        showToast('Đã tạo phiên mới cho: ' + name, 'gold');
+      });
+
+      function renderAll() {
+        renderUsersUI();
+        renderMonthlyKPIs();
+        renderToday();
+        renderCalendar();
+        renderPayrollList();
+        applyViewMode();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      applySheetFromHash();
+      updateClock();
+      renderAll();
+      if (state.sheetUrl) pullFromSheet(true);
+      setInterval(updateClock, 1000);
+    })();
+  </script>
+</body>
+</html>
